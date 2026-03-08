@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Website Blocked</title>
+  <style>
+    :root {
+      --bg-color: #1a1a1e;
+      --surface-color: #26262b;
+      --text-primary: #ffffff;
+      --text-secondary: #a0a0ab;
+      --accent-color: #10b981;
+      --danger-color: #ef4444;
+      --radius-lg: 16px;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: var(--bg-color);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: var(--text-primary);
+      text-align: center;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 50%, rgba(239, 68, 68, 0.15) 0%, rgba(26, 26, 30, 1) 70%);
+    }
+
+    .container {
+      background: var(--surface-color);
+      padding: 3rem;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+      max-width: 500px;
+      width: 90%;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .icon {
+      width: 80px;
+      height: 80px;
+      background: rgba(239, 68, 68, 0.1);
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0 auto 1.5rem auto;
+      color: var(--danger-color);
+    }
+
+    .icon svg {
+      width: 40px;
+      height: 40px;
+    }
+
+    h1 {
+      margin: 0 0 1rem 0;
+      font-size: 1.8rem;
+    }
+
+    p {
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin: 0 0 2rem 0;
+    }
+
+    .action-button {
+      background: var(--accent-color);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      transition: background 0.2s;
+    }
+
+    .action-button:hover {
+      background: #059669;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="icon">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+      </svg>
+    </div>
+    <h1>Website Blocked</h1>
+    <p>This website is currently blocked by Pomodoro Focus Mode to help you stay on track. Come back once your Focus
+      session is complete!</p>
+    <button class="action-button" onclick="goBack()">Go Back</button>
+  </div>
+  <script>
+    function goBack() {
+      if (history.length > 1) {
+        history.back();
+      } else {
+        // No previous page → open a blank new tab
+        window.open('chrome://newtab', '_self');
+      }
+    }
+  </script>
+</body>
+
+</html>
