@@ -1,9 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, Pause, Square, X, Settings } from 'lucide-react';
+import { Play, Pause, Square, X, Settings, BarChart2, Moon, Sun } from 'lucide-react';
 import TodoList from './components/TodoList';
 import BlockWebsite from './components/BlockWebsite';
 import FocusSoundPlayer from './components/FocusSoundPlayer';
+import ReportModal from './components/ReportModal';
 import { useTranslation } from 'react-i18next';
+import { useSound } from './hooks/useSound';
+import { storageGet, storageSet, addFocusSecond, incrementTasksDone, decrementTasksDone, todayKey as storageTodayKey } from './utils/storage';
 import './i18n';
 
 const MODE_TIMES = {
@@ -14,10 +17,13 @@ const MODE_TIMES = {
 
 export default function App() {
   const { t, i18n } = useTranslation();
+  const { playStart, playFinish } = useSound();
   const [mode, setMode] = useState('pomodoro');
   const [timeLeft, setTimeLeft] = useState(MODE_TIMES.pomodoro);
   const [isActive, setIsActive] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showReport, setShowReport] = useState(false);
+  const [theme, setTheme] = useState('dark');
 
   const [blocklist, setBlocklist] = useState(['facebook.com', 'youtube.com', 'twitter.com']);
 
@@ -27,7 +33,7 @@ export default function App() {
   const timerRef = useRef(null);
 
   // Helper: today's date string YYYY-MM-DD
-  const todayKey = () => new Date().toISOString().slice(0, 10);
+  const todayKey = storageTodayKey;
 
   // Send message to background script to enable/disable blocker
   const updateBlockerStatus = (start, duration) => {
@@ -37,19 +43,29 @@ export default function App() {
   };
 
   useEffect(() => {
+    storageGet(['theme']).then((res) => {
+      const savedTheme = res.theme || 'dark';
+      setTheme(savedTheme);
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    });
+  }, []);
+
+  const toggleTheme = () => {
+    const newTheme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(newTheme);
+    document.documentElement.setAttribute('data-theme', newTheme);
+    storageSet({ theme: newTheme });
+  };
+
+  useEffect(() => {
     if (isActive) {
       timerRef.current = setInterval(() => {
         // Increment real focus time when in pomodoro mode
         if (mode === 'pomodoro') {
           setFocusSeconds((prev) => {
             const next = prev + 1;
-            // Persist to storage
-            const payload = { focusSeconds: next, focusDate: todayKey() };
-            if (typeof chrome !== 'undefined' && chrome.storage) {
-              chrome.storage.local.set(payload);
-            } else {
-              localStorage.setItem('focusData', JSON.stringify(payload));
-            }
+            // Persist to focusHistory (per-day) + legacy keys
+            addFocusSecond(next);
             return next;
           });
         }
@@ -58,6 +74,7 @@ export default function App() {
           if (prev <= 1) {
             clearInterval(timerRef.current);
             setIsActive(false);
+            playFinish();
             if (mode === 'pomodoro') {
               updateBlockerStatus(false);
               if (Notification.permission === 'granted') {
@@ -90,22 +107,17 @@ export default function App() {
       });
     }
 
-    // Load today's real focus seconds
-    if (typeof chrome !== 'undefined' && chrome.storage) {
-      chrome.storage.local.get(['focusSeconds', 'focusDate'], (res) => {
-        if (res.focusDate === todayKey() && res.focusSeconds) {
-          setFocusSeconds(res.focusSeconds);
-        }
-      });
-    } else {
-      try {
-        const raw = localStorage.getItem('focusData');
-        if (raw) {
-          const data = JSON.parse(raw);
-          if (data.focusDate === todayKey()) setFocusSeconds(data.focusSeconds || 0);
-        }
-      } catch (e) { }
-    }
+    // Load today's real focus seconds from focusHistory
+    storageGet(['focusHistory', 'focusSeconds', 'focusDate']).then((res) => {
+      const key = todayKey();
+      // Prefer per-day history key
+      if (res.focusHistory && res.focusHistory[key]) {
+        setFocusSeconds(res.focusHistory[key].totalSec || 0);
+      } else if (res.focusDate === key && res.focusSeconds) {
+        // Fallback: legacy single key
+        setFocusSeconds(res.focusSeconds);
+      }
+    });
 
     // Request notification permission
     if (Notification.permission !== 'granted' && Notification.permission !== 'denied') {
@@ -129,7 +141,6 @@ export default function App() {
         if (res.appLang) {
           i18n.changeLanguage(res.appLang);
         } else {
-          // Sync using browser's system initially
           const browserLang = navigator.language || navigator.userLanguage;
           const sysLang = browserLang.includes('vi') ? 'vi' : 'en';
           i18n.changeLanguage(sysLang);
@@ -178,8 +189,11 @@ export default function App() {
   };
 
   const toggleTimer = () => {
-    if (!isActive && mode === 'pomodoro') {
-      updateBlockerStatus(true, timeLeft);
+    if (!isActive) {
+      playStart();
+      if (mode === 'pomodoro') {
+        updateBlockerStatus(true, timeLeft);
+      }
     } else if (isActive && mode === 'pomodoro') {
       updateBlockerStatus(false);
     }
@@ -244,6 +258,14 @@ export default function App() {
 
         {/* Bottom Nav Simulation */}
         <div className="bottom-nav">
+          <div className="nav-item" onClick={() => setShowReport(true)}>
+            <BarChart2 size={24} />
+            <span>{t('report')}</span>
+          </div>
+          <div className="nav-item" onClick={toggleTheme}>
+            {theme === 'dark' ? <Sun size={24} /> : <Moon size={24} />}
+            <span>{theme === 'dark' ? t('light') : t('dark')}</span>
+          </div>
           <div className="nav-item" onClick={() => setShowSettings(true)}>
             <Settings size={24} />
             <span>{t('settings')}</span>
@@ -266,13 +288,17 @@ export default function App() {
         </div>
 
         {/* Today's Tasks */}
-        <TodoList tasks={tasks} setTasks={(newTasks) => {
-          setTasks(newTasks);
-          if (typeof chrome !== 'undefined' && chrome.storage) {
-            chrome.storage.local.set({ tasks: newTasks });
-          } else {
-            localStorage.setItem('tasks', JSON.stringify(newTasks));
+        <TodoList tasks={tasks} setTasks={(newTasks, prevTasks) => {
+          // Detect task completion changes to update tasksDone history
+          if (prevTasks) {
+            newTasks.forEach((task) => {
+              const prev = prevTasks.find(t => t.id === task.id);
+              if (prev && !prev.completed && task.completed) incrementTasksDone();
+              if (prev && prev.completed && !task.completed) decrementTasksDone();
+            });
           }
+          setTasks(newTasks);
+          storageSet({ tasks: newTasks });
         }} />
 
         {/* Website Block Card */}
@@ -310,6 +336,15 @@ export default function App() {
 
           </div>
         </div>
+      )}
+
+      {/* Report Modal */}
+      {showReport && (
+        <ReportModal
+          onClose={() => setShowReport(false)}
+          focusSeconds={focusSeconds}
+          tasks={tasks}
+        />
       )}
     </div>
   );
