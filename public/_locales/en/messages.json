@@ -1,0 +1,10 @@
+{
+    "extensionName": {
+        "message": "Pomodoro & Todo Focus",
+        "description": "Name of the extension displayed in the Chrome Web Store and browser toolbar"
+    },
+    "extensionDescription": {
+        "message": "Beautiful Pomodoro timer with Todo list, website blocker & ambient focus sounds. Boost your productivity with the new tab experience",
+        "description": "Description of the extension displayed in the Chrome Web Store"
+    }
+}

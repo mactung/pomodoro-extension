@@ -1,0 +1,10 @@
+{
+    "extensionName": {
+        "message": "Pomodoro & Todo Focus",
+        "description": "Tên tiện ích mở rộng hiển thị trên Chrome Web Store"
+    },
+    "extensionDescription": {
+        "message": "Đồng hồ Pomodoro tuyệt đẹp kèm danh sách công việc, chặn website gây xao nhãng & âm thanh tập trung. Tăng năng suất với trang tab mới.",
+        "description": "Mô tả tiện ích mở rộng hiển thị trên Chrome Web Store"
+    }
+}

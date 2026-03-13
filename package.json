@@ -1,17 +1,31 @@
 {
-  "name": "pomodoro-todolist-blockpage",
+  "name": "pomodoro-todo-focus",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Beautiful Pomodoro timer with Todo list, website blocker & ambient focus sounds. Chrome new tab extension.",
+  "author": "Tung Mac Tran",
+  "license": "MIT",
+  "keywords": [
+    "pomodoro",
+    "timer",
+    "todo",
+    "focus",
+    "productivity",
+    "chrome-extension",
+    "website-blocker"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "zip": "npm run build && cd dist && zip -r ../dist.zip ."
   },
   "dependencies": {
     "i18next": "^25.8.13",
     "lucide-react": "^0.576.0",
+    "puppeteer": "^24.39.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-i18next": "^16.5.4"

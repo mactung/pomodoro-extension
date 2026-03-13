@@ -31,9 +31,23 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 async function enableBlocker() {
   if (!chrome.declarativeNetRequest) return;
   const data = await chrome.storage.local.get(['blocklist']);
-  const blocklist = data.blocklist || ['facebook.com', 'youtube.com', 'twitter.com', 'instagram.com'];
+  const blocklist = data.blocklist || [
+    { domain: 'facebook.com', enabled: true },
+    { domain: 'youtube.com', enabled: true },
+    { domain: 'twitter.com', enabled: true },
+    { domain: 'instagram.com', enabled: true }
+  ];
 
-  const rules = blocklist.map((domain, index) => {
+  const activeDomains = [];
+  blocklist.forEach(item => {
+    if (typeof item === 'string') {
+      activeDomains.push(item);
+    } else if (item.enabled) {
+      activeDomains.push(item.domain);
+    }
+  });
+
+  const rules = activeDomains.map((domain, index) => {
     // Strip http/https and www or similar
     let cleanDomain = domain.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
     return {

@@ -25,7 +25,11 @@ export default function App() {
   const [showReport, setShowReport] = useState(false);
   const [theme, setTheme] = useState('dark');
 
-  const [blocklist, setBlocklist] = useState(['facebook.com', 'youtube.com', 'twitter.com']);
+  const [blocklist, setBlocklist] = useState([
+    { domain: 'facebook.com', enabled: true },
+    { domain: 'youtube.com', enabled: true },
+    { domain: 'twitter.com', enabled: true }
+  ]);
 
   const [tasks, setTasks] = useState([]); // Loaded from effect
   const [focusSeconds, setFocusSeconds] = useState(0); // actual real-time focus seconds today
@@ -126,12 +130,17 @@ export default function App() {
     // Load blocklist
     if (typeof chrome !== 'undefined' && chrome.storage) {
       chrome.storage.local.get(['blocklist'], (res) => {
-        if (res.blocklist) setBlocklist(res.blocklist);
+        if (res.blocklist) {
+          setBlocklist(res.blocklist.map(item => typeof item === 'string' ? { domain: item, enabled: true } : item));
+        }
       });
     } else {
       const storedBlocklist = localStorage.getItem('blocklist');
       if (storedBlocklist) {
-        try { setBlocklist(JSON.parse(storedBlocklist)); } catch (e) { }
+        try {
+          const parsed = JSON.parse(storedBlocklist);
+          setBlocklist(parsed.map(item => typeof item === 'string' ? { domain: item, enabled: true } : item));
+        } catch (e) { }
       }
     }
 
